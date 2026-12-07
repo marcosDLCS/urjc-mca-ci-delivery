@@ -1,122 +1,180 @@
-# URJC Máster Cloud Apps<!-- omit in toc -->
+# 🏠 Home Insurance Company (`insurance-company`)
 
-## Módulo IV. Integración y entrega continua<!-- omit in toc -->
+> DDD & CQRS Spring Boot REST API for a home insurance company with fraud detection and full GitHub Actions CI/CD pipelines.
 
-### Práctica. Configuración de un pipeline/workflow de integración continua<!-- omit in toc -->
+[![PR: Build, Test & Analysis](https://github.com/marcosDLCS/urjc-mca-ci-delivery/actions/workflows/pull-request.yaml/badge.svg)](https://github.com/marcosDLCS/urjc-mca-ci-delivery/actions/workflows/pull-request.yaml)
+[![Java](https://img.shields.io/badge/Java-27-ED8B00?style=flat&logo=openjdk&logoColor=white)](https://openjdk.org/)
+[![Spring Boot](https://img.shields.io/badge/Spring%20Boot-4.2.0-6DB33F?style=flat&logo=springboot&logoColor=white)](https://spring.io/projects/spring-boot)
+[![Version](https://img.shields.io/badge/version-16.0.0-blue.svg)](pom.xml)
+[![Build](https://img.shields.io/badge/Build-Maven-C71A36?style=flat&logo=apachemaven&logoColor=white)](https://maven.apache.org/)
+[![Database](https://img.shields.io/badge/Database-PostgreSQL-4169E1?style=flat&logo=postgresql&logoColor=white)](https://www.postgresql.org/)
+[![Code Style: Google Java Format](https://img.shields.io/badge/Code%20Style-Google%20Java%20Format-4285F4?style=flat)](https://github.com/google/google-java-format)
 
-![PR: Build, Test & Analysis](https://github.com/marcosDLCS/urjc_mca_ci_delivery/workflows/PR:%20Build,%20Test%20&%20Analysis/badge.svg)
+`insurance-company` is a Spring Boot REST service originally built for **Module IV (Continuous Integration & Delivery)** of the **URJC Master in Cloud Apps**. It models a home insurance company following **Domain-Driven Design (DDD)** and **CQRS** principles, paired with automated GitHub Actions pipelines for pull-request verification, nightly quality & security analysis, and release packaging.
 
-#### Tabla de contenidos<!-- omit in toc -->
+📚 **Project Resources:** [CI/CD Documentation (PDF)](resources/docs/DOCUMENTATION.pdf) · [Postman Collection](resources/api/api.postman_collection) · [GitHub Workflows](.github/workflows)
 
-- [Enunciado](#enunciado)
-  - [Objetivo](#objetivo)
-  - [Proyecto software](#proyecto-software)
-  - [Pipeline de integración continua](#pipeline-de-integración-continua)
-  - [Se pide (entregables)](#se-pide-entregables)
-  - [Formato de entrega](#formato-de-entrega)
-- [Aplicación](#aplicación)
-  - [Enunciado de la práctica original DDD / CQRS](#enunciado-de-la-práctica-original-ddd--cqrs)
-  - [Instrucciones y aclaraciones sobre la aplicación](#instrucciones-y-aclaraciones-sobre-la-aplicación)
+---
 
-#### Enunciado
+## ✨ Key Features
 
-##### Objetivo
+- **🧱 DDD & CQRS Architecture:** Cleanly separates write commands and read queries across three bounded modules (`clients`, `insurances`, and `incidences`) with domain entities, value objects, MapStruct mappers, and PostgreSQL persistence.
+- **🕵️ Fraud Detection Engine:** Evaluates incoming claims using a pluggable strategy (`BasicIncidenceStatusCalculator`) that detects potential fraud based on prior claim history and policy coverages.
+- **🔄 Automated CI/CD Pipelines:** Includes dedicated GitHub Actions workflows for PR fast feedback (unit & slice tests + JaCoCo), nightly full verification (Testcontainers, OWASP Dependency-Check, PIT mutation testing), and release packaging.
+- **🐳 Testcontainers E2E Testing:** Runs end-to-end integration tests against ephemeral PostgreSQL containers using Testcontainers and REST Assured.
+- **📖 OpenAPI & Postman Support:** Exposes interactive Swagger UI documentation via `springdoc-openapi` and ships a ready-to-import Postman collection (`resources/api/api.postman_collection`).
+- **🛡️ Code Quality & Security Tooling:** Enforces Spotless formatting (`google-java-format`), JaCoCo coverage reporting, OWASP vulnerability scanning, and PITest mutation coverage.
 
-El objetivo de la práctica es que el alumno configure un *pipeline* de integración continua de un proyecto software
-poniendo en práctica los conceptos vistos en la asignatura.
+---
 
-##### Proyecto software
+## 🏛️ Domain & Business Rules
 
-El pipeline de integración continua se utilizará para la gestión del ciclo de vida de un proyecto software existente. El
-alumno puede elegir el proyecto que prefiera siempre que tenga pruebas unitarias y de sistema (e2e). Se valorará que el
-proyecto use una base de datos externa, pero no es obligatorio.
+The application manages **clients**, their **home insurance policies** with selected **coverages**, and reported **incidences** (claims).
 
-##### Pipeline de integración continua
+### Coverages & Supported Incidence Types
 
-El *pipeline* de Integración Continua deberá tener las siguientes características:
+| Coverage | Covered Incidence Types |
+| :--- | :--- |
+| `WINDOWS_COVERAGE` | `FLOOD`, `EARTHQUAKE` |
+| `ELECTRONIC_DEVICES_COVERAGE` | `DEEP_ASTEROID_IMPACT`, `TSUNAMI` |
+| `FACADE_COVERAGE` | `TORNADO`, `ACCIDENT` |
 
-- Se podrá utilizar cualquier servidor de CI
-- El proyecto software se alojará en un repositorio privado al cual se dará acceso al profesor
-- Se quieren ejecutar en algún momento las siguientes cosas:
-  - Tests unitarios, tan a menudo como sea posible
-  - Test de sistema, al menos una vez al día
-  - Archivado de artefactos de desarrollo en el propio CI, o en algún sistema externo
-  - Empaquetado y publicación de releases estables en algún repositorio de artefactos
-  - Se desea disponer todas las noches de una versión de desarrollo actualizada con los cambios del día
+### Fraud Detection & Incidence Statuses
 
-El alumno debe describir cuál es el proceso de desarrollo (ramas) del proyecto y decidir cuántos *jobs* se definen,
-asociados a qué eventos en el repositorio y qué hace cada uno de ellos.
+Every newly reported incidence is automatically assigned one of three `IncidenceStatus` values:
 
-##### Se pide (entregables)
+1. **`SUSPICION_OF_FRAUD`:** Flagged when the associated insurance already has **at least 2 prior incidences** whose combined cost **exceeds 1,000** (amounts are summed directly without currency conversion), allowing the insurer to assign a senior adjuster.
+2. **`NOT_COVERED`:** Assigned when the policy does not include a coverage matching the reported `IncidenceType`.
+3. **`ACCEPTED`:** Assigned when fraud is not suspected and the policy covers the reported `IncidenceType`.
 
-Entregar un fichero pdf con la siguiente documentación:
+### Validation & Error Handling
 
-- Asunciones sobre el modelo de desarrollo del repositorio
-- Diagramas describiendo cuándo se ejecuta cada job
-- Los enlaces al repositorio
-- Los diferentes ficheros de configuración de los jobs
+- **Unique House Registry:** Creating multiple insurance policies for a house with the same registry identifier is rejected.
+- **Domain Error Responses:** Invalid commands or violated domain invariants return **`400 Bad Request`** with the conflict reason; missing resources return **`404 Not Found`**.
+- **No Auth Layer:** Authentication and role separation (client vs. admin) are intentionally omitted per the domain specification.
 
-##### Formato de entrega
+---
 
-La práctica será individual, y se desarrollará en un repositorio privado en GitHub al cual se invitará a los profesores
-Patxi Gortázar (usuario GitHub: gortazar) y Michel Maes (usuario GitHub: Maes95).
+## ⚡ Quick Start
 
-#### Aplicación
+### 1. Prerequisites
+- **Java 27** (Temurin recommended)
+- **Apache Maven**
+- **PostgreSQL** (for running the application locally)
+- **Docker** (for Testcontainers integration tests)
 
-##### Enunciado de la práctica original DDD / CQRS
-
-Se desea modelar una aplicación de una *aseguradora de casas*. La aseguradora *gestiona* **contratos** de **clientes**
-con ciertas **coberturas**. Consideraremos las coberturas de **ventanas, fachada, y aparatos eléctricos**. La
-aseguradora recibe *altas* de **seguros** con ciertas coberturas, y también *recibe* **incidencias** de los clientes que
-tienen contratado un seguro. Estas incidencias pueden estar o no cubiertas por el seguro contratado con el cliente.
-
-Además, en ciertas ocasiones, las incidencias son falsas: el cliente pretende cargar al seguro un problema que no es
-causa natural. Para determinar estas incidencias fraudulentas, la aseguradora utiliza un algoritmo que es el que sigue:
-
-```text
-Si el cliente ha notificado al menos dos incidencias anteriores, y la cantidad que han costado dichas incidencias a la aseguradora es mayor de 1000 euros, entonces hay una alta probabilidad de que sea una incidencia fraudulenta
+### 2. Clone & Build
+```bash
+git clone https://github.com/marcosDLCS/urjc-mca-ci-delivery.git
+cd urjc-mca-ci-delivery
+mvn clean package -Dtest='es.urjc.cloudapps.insurancecompany.unit.**'
 ```
 
-Para la aseguradora es importante detectar este hecho en las nuevas incidencias, porque se utiliza para enviar a un
-perito más experto en estos casos.
+### 3. Run Locally
+Start a PostgreSQL instance matching `src/main/resources/application.properties` (database `insurance_company`, user `urjc`, password `12345678`) and initialize the schema and seed data from [`src/test/resources/schema.sql`](src/test/resources/schema.sql):
 
-Se pide desarrollar una **aplicación web, con API REST** (puede ser web si se prefiere), que permita dar de alta seguros
-de clientes con cualquier cobertura que decida el cliente. La aplicación debe permitir también abrir indicencias por
-parte de los clientes y consultar las incidencias abiertas de todos los clientes. No es necesario hacer el crud
-completo. Tampoco es necesario implementar ningún mecanismo de seguridad o de perfiles (cliente vs admin). La
-implementación de las consultas debe seguir el patrón CQRS, separando las escrituras de las lecturas. El mecanismo de
-implementación queda a decisión del alumno.
+```bash
+docker run -d --name insurance-postgres \
+  -e POSTGRES_DB=insurance_company \
+  -e POSTGRES_USER=urjc \
+  -e POSTGRES_PASSWORD=12345678 \
+  -p 5432:5432 \
+  postgres:latest
 
-##### Instrucciones y aclaraciones sobre la aplicación
+psql postgresql://urjc:12345678@localhost:5432/insurance_company -f src/test/resources/schema.sql
 
-La practica está realizada con las siguientes tecnologías:
+mvn spring-boot:run
+```
 
-- Spring Boot y Spring Data JPA
-- PostgreSQL
-- Mapstruct
-- Java Money Moneta
+### 4. Explore the API
+Once running, interact with the service via:
+- **Swagger UI:** `http://localhost:8080/swagger-ui.html`
+- **OpenAPI JSON:** `http://localhost:8080/v3/api-docs`
+- **Postman:** Import [`resources/api/api.postman_collection`](resources/api/api.postman_collection)
 
-**Coberturas**
+> **Note:** Create resources in order: **1) Clients → 2) Insurances → 3) Incidences**.
 
-- WINDOWS_COVERAGE
-- ELECTRONIC_DEVICES_COVERAGE
-- FACADE_COVERAGE
+---
 
-**Tipos de incidencia**
+## 📡 REST API Endpoints
 
-- FLOOD
-- EARTHQUAKE
-- DEEP_ASTEROID_IMPACT
-- TSUNAMI
-- TORNADO
-- ACCIDENT
+| Resource | Method | Path | Description | Status Codes |
+| :--- | :--- | :--- | :--- | :--- |
+| **Clients** | `POST` | `/clients` | Create a new client | `202 Accepted`, `400 Bad Request` |
+| **Clients** | `GET` | `/clients` | List all clients | `200 OK` |
+| **Clients** | `GET` | `/clients/{id}` | Retrieve a client by ID | `200 OK`, `404 Not Found` |
+| **Insurances** | `POST` | `/insurances` | Create a home insurance policy | `202 Accepted`, `400 Bad Request` |
+| **Insurances** | `GET` | `/insurances` | List all insurance policies | `200 OK` |
+| **Insurances** | `GET` | `/insurances/{id}` | Retrieve an insurance policy by ID | `200 OK`, `404 Not Found` |
+| **Incidences** | `POST` | `/incidences` | Report an incidence and compute status | `202 Accepted`, `400 Bad Request` |
+| **Incidences** | `GET` | `/incidences` | List all incidences | `200 OK` |
+| **Incidences** | `GET` | `/incidences/{id}` | Retrieve an incidence by ID | `200 OK`, `404 Not Found` |
 
-Para comenzar a usarlo se han de crear primero los clientes, después los seguros y por último las incidencias. El
-proyecto se acompaña con un la colección de Postman (**api.postman_collection**) con las llamadas y ejemplos de los DTOs
-de entrada.
+---
 
-Hay una validación básica de llamadas. No se pueden crear seguros con casas cuyo número de registro esté en otro seguro,
-por ejemplo. También en base a las aserciones del modelo de dominio pueden darse respuestas **400** con el motivo de la
-llamada errónea. Se trata de una gestión de errores básica.
+## 🔄 CI/CD Pipelines
 
-No se ha tenido en cuenta las conversiones de moneda. En el algoritmo de fraude simplemente se suman las cantidades.
+| Workflow | File | Trigger | Tasks & Artifacts |
+| :--- | :--- | :--- | :--- |
+| **PR: Build, Test & Analysis** | [`pull-request.yaml`](.github/workflows/pull-request.yaml) | `pull_request` | Builds with Maven, runs unit & slice tests (`unit.**`), uploads `jacoco.exec` and `jacoco.xml` |
+| **Nightly** | [`nightly.yaml`](.github/workflows/nightly.yaml) | Daily cron (`03:01 UTC`) | Sets `<version>.<sha>-SNAPSHOT`, runs `mvn clean verify` (all tests), OWASP Dependency-Check, and PIT mutation testing; uploads JaCoCo, OWASP HTML, and PIT XML reports |
+| **Release** | [`release.yaml`](.github/workflows/release.yaml) | Published GitHub Release (`master`) | Sets `<version>-RELEASE`, runs `mvn clean verify` (all tests), uploads JaCoCo reports |
+
+---
+
+## 🧪 Testing & Code Quality
+
+```bash
+# Run fast unit and slice tests (same command as the PR workflow)
+mvn -B clean package -f pom.xml -Dtest='es.urjc.cloudapps.insurancecompany.unit.**'
+
+# Run all unit and Testcontainers PostgreSQL integration tests
+mvn -B clean verify -f pom.xml
+
+# Check or apply Spotless (Google Java Format) code style
+mvn spotless:check
+mvn spotless:apply
+
+# Run OWASP Dependency-Check vulnerability scan
+mvn -B dependency-check:check -f pom.xml
+
+# Run PIT mutation testing
+mvn -B org.pitest:pitest-maven:mutationCoverage -f pom.xml
+```
+
+---
+
+## 📁 Project Structure
+
+```text
+.
+├── .github/workflows/          # PR, Nightly, and Release GitHub Actions workflows
+├── resources/
+│   ├── api/                    # Postman collection (api.postman_collection)
+│   └── docs/                   # CI/CD practice documentation (DOCUMENTATION.pdf)
+├── src/
+│   ├── main/java/es/urjc/cloudapps/insurancecompany/
+│   │   ├── clients/            # Client domain, CQRS handlers, HTTP controllers, JPA adapters
+│   │   ├── insurances/         # Insurance & coverage domain, CQRS handlers, HTTP/JPA layers
+│   │   ├── incidences/         # Incidence domain, fraud detection strategy, HTTP/JPA layers
+│   │   └── shared/             # Shared value objects (Address, Uuid) & exception handler
+│   ├── main/resources/         # Application properties
+│   ├── test/java/es/urjc/cloudapps/insurancecompany/
+│   │   ├── unit/               # Domain & WebMvc slice unit tests
+│   │   └── integration/        # End-to-end REST Assured + Testcontainers tests
+│   └── test/resources/         # Test properties & PostgreSQL schema/seed script
+└── pom.xml                     # Maven build, dependencies, and quality plugins
+```
+
+---
+
+## 🎓 Academic Context
+
+This repository implements the **Continuous Integration & Delivery** assignment for the **URJC Master in Cloud Apps** (Module IV). The goal was to design and document a branching model and automated CI/CD pipeline for an existing software project with unit tests, end-to-end system tests, and an external database, covering:
+
+- Frequent execution of unit and slice tests on every pull request
+- Daily execution of full system/integration tests and security/mutation checks
+- Nightly development snapshot builds and artifact archival
+- Stable release packaging on published releases
+
+The full architectural and workflow documentation (branching assumptions, job triggers, diagrams, and configuration details) is available in [`resources/docs/DOCUMENTATION.pdf`](resources/docs/DOCUMENTATION.pdf).
