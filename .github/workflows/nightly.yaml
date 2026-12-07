@@ -11,16 +11,16 @@ jobs:
     steps:
 
       - name: Checkout code
-        uses: actions/checkout@v4
+        uses: actions/checkout@v7
 
-      - name: Set up JDK 25
+      - name: Set up JDK 27
         uses: actions/setup-java@v6
         with:
           distribution: 'temurin'
-          java-version: 25
+          java-version: 27
 
       - name: Cache dependencies
-        uses: actions/cache@v4
+        uses: actions/cache@v6
         with:
           path: ~/.m2/repository
           key: ${{ runner.os }}-maven-${{ hashFiles('**/pom.xml') }}
@@ -29,19 +29,19 @@ jobs:
 
       - name: Build, run all tests and package artifact with Maven
         run: |
-          PROJECT_VERSION=$(mvn -B org.apache.maven.plugins:maven-help-plugin:3.5.2:evaluate -Dexpression=project.version -q -DforceStdout)
+          PROJECT_VERSION=$(mvn -B org.apache.maven.plugins:maven-help-plugin:3.6.0:evaluate -Dexpression=project.version -q -DforceStdout)
           NIGHTLY_VERSION=$(echo $GITHUB_SHA | cut -c1-8)
           mvn -B versions:set -DnewVersion=$PROJECT_VERSION.$NIGHTLY_VERSION-SNAPSHOT
           mvn -B clean verify -f pom.xml
 
       - name: Save Jacoco Exec
-        uses: actions/upload-artifact@v4
+        uses: actions/upload-artifact@v7
         with:
           name: jacoco_coverage.exec
           path: target/jacoco.exec
 
       - name: Save Jacoco XML Report
-        uses: actions/upload-artifact@v4
+        uses: actions/upload-artifact@v7
         with:
           name: jacoco_coverage_report.xml
           path: target/site/jacoco/jacoco.xml
@@ -50,7 +50,7 @@ jobs:
         run: mvn -B dependency-check:check -f pom.xml
 
       - name: Save Dependency Check Report
-        uses: actions/upload-artifact@v4
+        uses: actions/upload-artifact@v7
         with:
           name: dependency_check_report.html
           path: target/dependency-check-report.html
@@ -59,7 +59,7 @@ jobs:
         run: mvn -B org.pitest:pitest-maven:mutationCoverage -f pom.xml
 
       - name: Save Mutation Testing Report
-        uses: actions/upload-artifact@v4
+        uses: actions/upload-artifact@v7
         with:
           name: mutation_testing_report.xml
           path: target/pit-reports/**/mutations.xml
