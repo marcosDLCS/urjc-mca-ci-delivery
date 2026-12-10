@@ -10,7 +10,7 @@
 [![Database](https://img.shields.io/badge/Database-PostgreSQL-4169E1?style=flat&logo=postgresql&logoColor=white)](https://www.postgresql.org/)
 [![Code Style: Google Java Format](https://img.shields.io/badge/Code%20Style-Google%20Java%20Format-4285F4?style=flat)](https://github.com/google/google-java-format)
 
-`insurance-company` is a Spring Boot REST service originally built for **Module IV (Continuous Integration & Delivery)** of the **URJC Master in Cloud Apps**. It models a home insurance company following **Domain-Driven Design (DDD)** and **CQRS** principles, paired with automated GitHub Actions pipelines for pull-request verification, nightly quality & security analysis, and release packaging.
+`insurance-company` is a Spring Boot REST service originally built for **Module IV (Continuous Integration & Delivery)** of the **URJC Master in Cloud Apps**. It models a home insurance company following **Domain-Driven Design (DDD)** and **CQRS** principles, paired with automated GitHub Actions pipelines for pull-request verification and release packaging.
 
 📚 **Project Resources:** [CI/CD Documentation (PDF)](resources/docs/DOCUMENTATION.pdf) · [Postman Collection](resources/api/api.postman_collection) · [GitHub Workflows](.github/workflows)
 
@@ -20,7 +20,7 @@
 
 - **🧱 DDD & CQRS Architecture:** Cleanly separates write commands and read queries across three bounded modules (`clients`, `insurances`, and `incidences`) with domain entities, value objects, MapStruct mappers, and PostgreSQL persistence.
 - **🕵️ Fraud Detection Engine:** Evaluates incoming claims using a pluggable strategy (`BasicIncidenceStatusCalculator`) that detects potential fraud based on prior claim history and policy coverages.
-- **🔄 Automated CI/CD Pipelines:** Includes dedicated GitHub Actions workflows for PR fast feedback (unit & slice tests + JaCoCo), nightly full verification (Testcontainers, OWASP Dependency-Check, PIT mutation testing), and release packaging.
+- **🔄 Automated CI/CD Pipelines:** Includes dedicated GitHub Actions workflows for pull-request full verification (unit, slice, and Testcontainers integration tests + JaCoCo) and release packaging.
 - **🐳 Testcontainers E2E Testing:** Runs end-to-end integration tests against ephemeral PostgreSQL containers using Testcontainers and REST Assured.
 - **📖 OpenAPI & Postman Support:** Exposes interactive Swagger UI documentation via `springdoc-openapi` and ships a ready-to-import Postman collection (`resources/api/api.postman_collection`).
 - **🛡️ Code Quality & Security Tooling:** Enforces Spotless formatting (`google-java-format`), JaCoCo coverage reporting, OWASP vulnerability scanning, and PITest mutation coverage.
@@ -116,8 +116,7 @@ Once running, interact with the service via:
 
 | Workflow | File | Trigger | Tasks & Artifacts |
 | :--- | :--- | :--- | :--- |
-| **PR: Build, Test & Analysis** | [`pull-request.yaml`](.github/workflows/pull-request.yaml) | `pull_request` | Builds with Maven, runs unit & slice tests (`unit.**`), uploads `jacoco.exec` and `jacoco.xml` |
-| **Nightly** | [`nightly.yaml`](.github/workflows/nightly.yaml) | Daily cron (`03:01 UTC`) | Sets `<version>.<sha>-SNAPSHOT`, runs `mvn clean verify` (all tests), OWASP Dependency-Check, and PIT mutation testing; uploads JaCoCo, OWASP HTML, and PIT XML reports |
+| **PR: Build, Test & Analysis** | [`pull-request.yaml`](.github/workflows/pull-request.yaml) | `pull_request` | Builds with Maven, runs `mvn clean verify` (unit, slice, and Testcontainers integration tests), uploads `jacoco.exec` and `jacoco.xml` |
 | **Release** | [`release.yaml`](.github/workflows/release.yaml) | Published GitHub Release (`master`) | Sets `<version>-RELEASE`, runs `mvn clean verify` (all tests), uploads JaCoCo reports |
 
 ---
@@ -125,10 +124,10 @@ Once running, interact with the service via:
 ## 🧪 Testing & Code Quality
 
 ```bash
-# Run fast unit and slice tests (same command as the PR workflow)
+# Run fast unit and slice tests only
 mvn -B clean package -f pom.xml -Dtest='es.urjc.cloudapps.insurancecompany.unit.**'
 
-# Run all unit and Testcontainers PostgreSQL integration tests
+# Run all unit and Testcontainers PostgreSQL integration tests (same command as the PR workflow)
 mvn -B clean verify -f pom.xml
 
 # Check or apply Spotless (Google Java Format) code style
@@ -148,7 +147,7 @@ mvn -B org.pitest:pitest-maven:mutationCoverage -f pom.xml
 
 ```text
 .
-├── .github/workflows/          # PR, Nightly, and Release GitHub Actions workflows
+├── .github/workflows/          # PR and Release GitHub Actions workflows
 ├── resources/
 │   ├── api/                    # Postman collection (api.postman_collection)
 │   └── docs/                   # CI/CD practice documentation (DOCUMENTATION.pdf)
